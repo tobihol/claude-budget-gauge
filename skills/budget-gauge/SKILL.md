@@ -111,7 +111,9 @@ One compact JSON line on stdout, always exit 0:
 {"status":"ok","fetched_at":"2026-07-15T18:37:55Z",
  "five_hour_pct":11.0,"five_hour_resets_at":"2026-07-15T22:49:59+00:00",
  "seven_day_pct":56.0,"seven_day_resets_at":"2026-07-19T05:59:59+00:00",
- "warnings":[{"kind":"weekly_scoped","percent":85,"severity":"warning","model":"Opus"}]}
+ "weekly_scoped":[{"model":"Opus","pct":85,"resets_at":"2026-07-19T05:59:59+00:00","active":true}],
+ "warnings":[{"kind":"weekly_scoped","percent":85,"severity":"warning",
+               "resets_at":"2026-07-19T05:59:59+00:00","model":"Opus"}]}
 ```
 
 or `{"status":"unknown","reason":"…"}` when the gauge cannot be read.
@@ -120,12 +122,17 @@ or `{"status":"unknown","reason":"…"}` when the gauge cannot be read.
   session window and the weekly cap; `*_resets_at` — when each window rolls
   over. `five_hour_pct` and `five_hour_resets_at` are `null` when the account
   has no session window (e.g. verified Ultra): parse them as nullable.
+- `weekly_scoped` — every per-model weekly cap (e.g. Fable on Ultra), each
+  as `{model, pct, resets_at, active}`, at any severity; `[]` if the plan
+  has none. A scoped cap runs alongside `seven_day_pct`: work on that model
+  is stopped by whichever runs out first.
 - `warnings` — any limit the account is close to, including **per-model scoped
-  weekly caps** (e.g. the model the orchestrator or an agent runs on); empty
-  when all limits are `normal`.
-- Results are cached for 3 minutes and served from cache within that window —
-  call it as often as you like, the endpoint is hit at most once per
-  3 minutes. `fetched_at` tells you how old the reading is.
+  weekly caps** (e.g. the model the orchestrator or an agent runs on), each
+  with its `resets_at`; empty when all limits are `normal`.
+- Readings are cached per user: `ok` (and rate-limited) readings for
+  3 minutes, other `unknown` readings for 1 minute. Concurrent callers on a
+  cold cache share a single fetch. Call it as often as you like, from as many
+  subagents as you like. `fetched_at` tells you how old an `ok` reading is.
 
 This JSON schema is the public contract — downstream agents parse it. Fields
 may be added; existing fields and the `ok`/`unknown` discipline don't change

@@ -35,13 +35,15 @@ subscription, so per-session token counting can't answer that question.
 
 ## Output
 
-One JSON line on stdout, always exit 0. Readings are cached for 3 minutes.
+One JSON line on stdout, always exit 0. Readings are cached (3 min, or 1 min
+for `unknown`), and concurrent callers share one fetch, so call it freely.
 
 | Field | Meaning |
 |---|---|
 | `status` | `"ok"` or `"unknown"` |
 | `five_hour_pct` / `seven_day_pct` | Utilization (0–100) of the 5-hour session window / weekly cap |
 | `five_hour_resets_at` / `seven_day_resets_at` | When each window rolls over |
+| `weekly_scoped` | Per-model weekly caps (e.g. Fable) as `{model, pct, resets_at, active}`; `[]` if none |
 | `warnings` | Limits close to their cap, incl. per-model weekly caps; `[]` if none |
 | `fetched_at` | UTC time of the reading |
 | `reason` | Why the state is `unknown` |
